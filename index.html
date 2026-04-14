@@ -1,0 +1,228 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TAFL Project | NFA to DFA Visualizer</title>
+  <meta name="description" content="Build an NFA, convert it into a DFA, and follow each subset construction step visually.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <p class="site-kicker">TAFL Project</p>
+    <h1>NFA to DFA Visualizer</h1>
+    <p class="subtitle">Build the machine, run subset construction, and inspect every transition.</p>
+  </header>
+
+  <main>
+    <!-- Input Section -->
+    <section class="input-section" id="inputSection">
+      <!-- Mode Toggle -->
+      <div class="mode-toggle" id="modeToggle">
+        <button class="mode-btn active" id="tableModeBtn" onclick="app.switchMode('table')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          Table Input
+        </button>
+        <button class="mode-btn" id="visualModeBtn" onclick="app.switchMode('visual')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><line x1="9" y1="6" x2="15" y2="6"/><line x1="7.5" y1="8.5" x2="10.5" y2="15.5"/><line x1="16.5" y1="8.5" x2="13.5" y2="15.5"/></svg>
+          Visual Builder
+        </button>
+      </div>
+
+      <!-- TABLE MODE -->
+      <div id="tableModePanel">
+        <div class="input-header">
+          <h2>Define NFA</h2>
+          <div class="example-buttons">
+            <button class="btn btn-ghost" onclick="app.loadExample(0)">Example 1: Ends with abb</button>
+            <button class="btn btn-ghost" onclick="app.loadExample(1)">Example 2: Epsilon NFA</button>
+          </div>
+        </div>
+
+        <div class="input-grid">
+          <div class="input-group">
+            <label for="statesInput">States <span class="hint">(comma-separated)</span></label>
+            <input type="text" id="statesInput" placeholder="q0, q1, q2">
+          </div>
+          <div class="input-group">
+            <label for="alphabetInput">Alphabet <span class="hint">(comma-separated)</span></label>
+            <input type="text" id="alphabetInput" placeholder="a, b">
+          </div>
+          <div class="input-group">
+            <label for="startInput">Start State</label>
+            <input type="text" id="startInput" placeholder="q0">
+          </div>
+          <div class="input-group">
+            <label for="acceptInput">Accept States <span class="hint">(comma-separated)</span></label>
+            <input type="text" id="acceptInput" placeholder="q2">
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" id="genTableBtn" onclick="app.generateNFATable()">Generate Transition Table</button>
+
+        <div id="nfaTransTableWrap" style="display:none">
+          <h3>NFA Transition Table</h3>
+          <p class="table-hint">Enter destination states. For multiple targets, use comma-separated values (e.g. q0,q1). Leave blank for no transition.</p>
+          <div class="table-wrapper">
+            <table id="nfaTransTable">
+              <thead id="nfaTransHead"></thead>
+              <tbody id="nfaTransBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="convertBtn" onclick="app.startConversion()" style="display:none">Convert to DFA</button>
+      </div>
+
+      <!-- VISUAL BUILDER MODE -->
+      <div id="visualModePanel" style="display:none">
+        <div class="input-header">
+          <h2>Visual NFA Builder</h2>
+          <span class="builder-hint-text">Right-click canvas to add states &bull; Right-click a state for options &bull; Drag to move states</span>
+        </div>
+        <div class="graph-wrapper visual-builder-canvas" id="nfaBuilderWrap">
+          <canvas id="nfaBuilderCanvas"></canvas>
+          <span class="zoom-hint">Right-click: add/edit &nbsp;|&nbsp; Scroll to zoom &nbsp;|&nbsp; Drag to move</span>
+        </div>
+        <div class="visual-nfa-info" id="visualNfaInfo"></div>
+        <button class="btn btn-primary" id="visualConvertBtn" onclick="app.convertVisualNFA()">Convert to DFA</button>
+      </div>
+    </section>
+
+    <!-- Visualization Section -->
+    <section class="viz-section" id="vizSection" style="display:none;">
+      <div class="graphs-container">
+        <div class="graph-panel" id="nfaPanel">
+          <h3>NFA (Original)</h3>
+          <div class="graph-wrapper" id="nfaCanvasWrap">
+            <canvas id="nfaCanvas"></canvas>
+            <span class="zoom-hint">Scroll to zoom, drag to pan</span>
+          </div>
+        </div>
+        <div class="graph-panel" id="dfaPanel">
+          <h3>DFA (Constructed)</h3>
+          <div class="graph-wrapper" id="dfaCanvasWrap">
+            <canvas id="dfaCanvas"></canvas>
+            <span class="zoom-hint">Scroll to zoom, drag to pan</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step Controls -->
+      <div class="controls-section">
+        <div class="step-info" id="stepInfo">
+          <div class="step-header">
+            <span class="step-badge" style="background:var(--accent)20;color:var(--accent);border:1px solid var(--accent)40">READY</span>
+          </div>
+          <div class="step-title">Click Next to begin the subset construction.</div>
+        </div>
+        <div class="controls-bar">
+          <button class="btn btn-control" id="prevBtn" onclick="app.prev()" title="Previous Step">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Prev
+          </button>
+          <button class="btn btn-control btn-play" id="playBtn" onclick="app.togglePlay()" title="Play / Pause">
+            <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,3 20,12 6,21"/></svg>
+            <svg id="pauseIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="5" y="3" width="4" height="18"/><rect x="15" y="3" width="4" height="18"/></svg>
+          </button>
+          <button class="btn btn-control" id="nextBtn" onclick="app.next()" title="Next Step">
+            Next
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+          <span class="step-counter" id="stepCounter">0 / 0</span>
+        </div>
+      </div>
+
+      <!-- DFA Transition Table -->
+      <div class="table-section" id="tableSection">
+        <h3>DFA Transition Table</h3>
+        <div class="table-wrapper">
+          <table id="dfaTable">
+            <thead id="dfaTableHead"></thead>
+            <tbody id="dfaTableBody"></tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot legend-start"></span> Start State</span>
+          <span class="legend-item"><span class="legend-dot legend-accept"></span> Accept State</span>
+          <span class="legend-item"><span class="legend-dot legend-current"></span> Current Step</span>
+          <span class="legend-item"><span class="legend-dot legend-dead"></span> Dead State</span>
+        </div>
+      </div>
+
+      <!-- Minimize Button -->
+      <div class="minimize-trigger" id="minimizeTrigger" style="display:none">
+        <button class="btn btn-primary" onclick="app.minimizeDFA()">Minimize DFA</button>
+      </div>
+
+      <!-- Minimization Section -->
+      <div id="minSection" style="display:none">
+        <div class="section-divider">
+          <h2 class="section-title">DFA Minimization</h2>
+          <p class="section-subtitle">Equivalent states merged using partition refinement</p>
+        </div>
+
+        <div class="graphs-container">
+          <div class="graph-panel">
+            <h3>DFA (Before Minimization)</h3>
+            <div class="graph-wrapper" id="dfaOrigCanvasWrap">
+              <canvas id="dfaOrigCanvas"></canvas>
+              <span class="zoom-hint">Scroll to zoom, drag to pan</span>
+            </div>
+          </div>
+          <div class="graph-panel">
+            <h3>DFA (Minimized)</h3>
+            <div class="graph-wrapper" id="dfaMinCanvasWrap">
+              <canvas id="dfaMinCanvas"></canvas>
+              <span class="zoom-hint">Scroll to zoom, drag to pan</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-section">
+          <h3>Minimized DFA Transition Table</h3>
+          <div class="table-wrapper">
+            <table id="minDfaTable">
+              <thead id="minDfaTableHead"></thead>
+              <tbody id="minDfaTableBody"></tbody>
+            </table>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot legend-start"></span> Start State</span>
+            <span class="legend-item"><span class="legend-dot legend-accept"></span> Accept State</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost btn-reset" onclick="app.reset()">Reset &amp; Enter New NFA</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Made with ❤️ by Vishu Yadav
+  </footer>
+
+  <!-- Context Menu -->
+  <div id="ctxMenu" class="ctx-menu" style="display:none"></div>
+
+  <!-- Symbol Input Overlay -->
+  <div id="symbolOverlay" class="symbol-overlay" style="display:none">
+    <div class="symbol-overlay-content">
+      <h3>Transition Symbol</h3>
+      <p>Enter symbol(s) for this transition <span style="color:var(--text-dim)">(comma-separated for multiple, e.g. a, b)</span></p>
+      <input type="text" id="symbolInput" placeholder="a, b">
+      <div class="symbol-overlay-btns">
+        <button class="btn btn-secondary" id="symbolEpsilon">&epsilon; (epsilon)</button>
+        <button class="btn btn-primary" id="symbolOk">Add</button>
+        <button class="btn btn-ghost" id="symbolCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+
